@@ -30,7 +30,7 @@ class MainActivity : ComponentActivity() {
 
         tokenManager = TokenManager(applicationContext)
         apiClient = CloudflareApiClient(
-            tokenProvider = { null },
+            tokenProvider = { tokenManager.cachedToken },
             accountIdProvider = { null }
         )
         authRepository = AuthRepositoryImpl(apiClient.apiService, tokenManager)

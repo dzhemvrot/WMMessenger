@@ -6,8 +6,13 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 
 val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "auth_prefs")
 
@@ -21,6 +26,23 @@ class TokenManager(private val context: Context) {
         private val ACCOUNT_ID_KEY = stringPreferencesKey("cloudflare_account_id")
     }
 
+    // A quick-access copy of the login token. The app reads this
+    // when it sends requests to the server.
+    @Volatile
+    var cachedToken: String? = null
+        private set
+
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    init {
+        // When the app starts, load the saved token into the quick-access copy
+        scope.launch {
+            if (cachedToken == null) {
+                cachedToken = context.dataStore.data.first()[AUTH_TOKEN_KEY]
+            }
+        }
+    }
+
     val authTokenFlow: Flow<String?> = context.dataStore.data.map { prefs ->
         prefs[AUTH_TOKEN_KEY]
     }
@@ -30,6 +52,7 @@ class TokenManager(private val context: Context) {
     }
 
     suspend fun saveAuthToken(token: String) {
+        cachedToken = token
         context.dataStore.edit { prefs ->
             prefs[AUTH_TOKEN_KEY] = token
         }
@@ -50,6 +73,7 @@ class TokenManager(private val context: Context) {
     }
 
     suspend fun clearSession() {
+        cachedToken = null
         context.dataStore.edit { prefs ->
             prefs.remove(AUTH_TOKEN_KEY)
             prefs.remove(USER_ID_KEY)

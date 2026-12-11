@@ -22,6 +22,7 @@ class ConversationListViewModel(
     init {
         loadConversations()
         observeCurrentUser()
+        refreshConversations()
     }
 
     private fun observeCurrentUser() {
