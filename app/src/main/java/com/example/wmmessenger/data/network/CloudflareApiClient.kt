@@ -14,7 +14,7 @@ class CloudflareApiClient(
     accountIdProvider: () -> String? = { null }
 ) {
     companion object {
-        const val DEFAULT_BASE_URL = "https://api.cloudflare.com/client/v4/workers/messenger/"
+        const val DEFAULT_BASE_URL = "https://wm-messenger.wmcoeu.workers.dev/"
     }
 
     private val moshi: Moshi = Moshi.Builder()
