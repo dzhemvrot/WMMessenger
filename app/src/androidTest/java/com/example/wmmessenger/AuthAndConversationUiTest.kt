@@ -8,7 +8,6 @@ import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.example.wmmessenger.data.model.Conversation
 import com.example.wmmessenger.data.model.ConversationType
-import com.example.wmmessenger.ui.auth.AuthMode
 import com.example.wmmessenger.ui.auth.AuthScreenContent
 import com.example.wmmessenger.ui.auth.AuthState
 import com.example.wmmessenger.ui.conversation.ConversationListScreenContent
@@ -25,49 +24,22 @@ class AuthAndConversationUiTest {
     val composeTestRule = createComposeRule()
 
     @Test
-    fun testAuthScreenDisplaysCredentialsTab() {
+    fun testAuthScreenDisplaysLoginForm() {
         composeTestRule.setContent {
             WMMessengerTheme {
                 AuthScreenContent(
-                    uiState = AuthState(authMode = AuthMode.CREDENTIALS),
-                    onAuthModeChanged = {},
+                    uiState = AuthState(),
                     onEmailOrUsernameChanged = {},
                     onPasswordChanged = {},
-                    onApiTokenChanged = {},
-                    onAccountIdChanged = {},
-                    onLoginClicked = {},
-                    onSubmitTokenClicked = {}
+                    onLoginClicked = {}
                 )
             }
         }
 
         composeTestRule.onNodeWithText("WM Messenger").assertIsDisplayed()
-        composeTestRule.onNodeWithText("User Login").assertIsDisplayed()
-        composeTestRule.onNodeWithText("API Token").assertIsDisplayed()
         composeTestRule.onNodeWithText("Log In").assertIsDisplayed()
     }
-
-    @Test
-    fun testAuthScreenDisplaysTokenTab() {
-        composeTestRule.setContent {
-            WMMessengerTheme {
-                AuthScreenContent(
-                    uiState = AuthState(authMode = AuthMode.CLOUDFLARE_TOKEN),
-                    onAuthModeChanged = {},
-                    onEmailOrUsernameChanged = {},
-                    onPasswordChanged = {},
-                    onApiTokenChanged = {},
-                    onAccountIdChanged = {},
-                    onLoginClicked = {},
-                    onSubmitTokenClicked = {}
-                )
-            }
-        }
-
-        composeTestRule.onNodeWithText("Cloudflare API Token").assertIsDisplayed()
-        composeTestRule.onNodeWithText("Authenticate with Token").assertIsDisplayed()
-    }
-
+	
     @Test
     fun testConversationListScreenDisplaysItems() {
         val conversations = listOf(

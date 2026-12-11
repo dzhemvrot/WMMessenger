@@ -5,41 +5,32 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Api
 import androidx.compose.material.icons.filled.Email
-import androidx.compose.material.icons.filled.Key
 import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
-import androidx.compose.material3.SecondaryTabRow
-import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -82,33 +73,23 @@ fun AuthScreen(
 
     AuthScreenContent(
         uiState = uiState,
-        onAuthModeChanged = viewModel::onAuthModeChanged,
         onEmailOrUsernameChanged = viewModel::onEmailOrUsernameChanged,
         onPasswordChanged = viewModel::onPasswordChanged,
-        onApiTokenChanged = viewModel::onApiTokenChanged,
-        onAccountIdChanged = viewModel::onAccountIdChanged,
         onLoginClicked = viewModel::loginWithCredentials,
-        onSubmitTokenClicked = viewModel::submitCloudflareToken,
         modifier = modifier,
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AuthScreenContent(
     uiState: AuthState,
-    onAuthModeChanged: (AuthMode) -> Unit,
     onEmailOrUsernameChanged: (String) -> Unit,
     onPasswordChanged: (String) -> Unit,
-    onApiTokenChanged: (String) -> Unit,
-    onAccountIdChanged: (String) -> Unit,
     onLoginClicked: () -> Unit,
-    onSubmitTokenClicked: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val keyboardController = LocalSoftwareKeyboardController.current
     var passwordVisible by remember { mutableStateOf(false) }
-    var tokenVisible by remember { mutableStateOf(false) }
 
     Box(
         modifier = modifier
@@ -124,7 +105,7 @@ fun AuthScreenContent(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
-            // Header Logo & Title
+            // Logo and title
             Box(
                 modifier = Modifier
                     .size(72.dp)
@@ -152,19 +133,16 @@ fun AuthScreenContent(
             )
 
             Text(
-                text = "Secure Cloudflare Workers Messaging",
+                text = "Secure Messaging",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.padding(top = 4.dp, bottom = 24.dp)
             )
 
-            // Login Mode Selection Card
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(
-                    containerColor = Color.White
-                ),
+                colors = CardDefaults.cardColors(containerColor = Color.White),
                 elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
                 shape = RoundedCornerShape(24.dp)
             ) {
@@ -172,49 +150,15 @@ fun AuthScreenContent(
                     modifier = Modifier.padding(24.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    // Navigation Tabs (Credentials vs Cloudflare Token)
-                    SecondaryTabRow(
-                        selectedTabIndex = if (uiState.authMode == AuthMode.CREDENTIALS) 0 else 1,
-                        containerColor = Color(0xFFF1F3F4),
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(12.dp))
-                            .fillMaxWidth()
-                    ) {
-                        Tab(
-                            selected = uiState.authMode == AuthMode.CREDENTIALS,
-                            onClick = { onAuthModeChanged(AuthMode.CREDENTIALS) },
-                            text = {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Icon(
-                                        imageVector = Icons.Default.Person,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(18.dp)
-                                    )
-                                    Spacer(modifier = Modifier.width(6.dp))
-                                    Text("User Login")
-                                }
-                            }
-                        )
-                        Tab(
-                            selected = uiState.authMode == AuthMode.CLOUDFLARE_TOKEN,
-                            onClick = { onAuthModeChanged(AuthMode.CLOUDFLARE_TOKEN) },
-                            text = {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Icon(
-                                        imageVector = Icons.Default.Api,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(18.dp)
-                                    )
-                                    Spacer(modifier = Modifier.width(6.dp))
-                                    Text("API Token")
-                                }
-                            }
-                        )
-                    }
+                    Text(
+                        text = "Log In",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold
+                    )
 
-                    Spacer(modifier = Modifier.height(20.dp))
+                    Spacer(modifier = Modifier.height(16.dp))
 
-                    // Error Banner
+                    // Error banner
                     AnimatedVisibility(visible = uiState.errorMessage != null) {
                         uiState.errorMessage?.let { message ->
                             Box(
@@ -234,180 +178,81 @@ fun AuthScreenContent(
                         }
                     }
 
-                    if (uiState.authMode == AuthMode.CREDENTIALS) {
-                        // User Credential Input Fields
-                        OutlinedTextField(
-                            value = uiState.emailOrUsernameInput,
-                            onValueChange = onEmailOrUsernameChanged,
-                            label = { Text("Email or Username") },
-                            leadingIcon = {
-                                Icon(
-                                    imageVector = Icons.Default.Email,
-                                    contentDescription = null
-                                )
-                            },
-                            singleLine = true,
-                            keyboardOptions = KeyboardOptions(
-                                keyboardType = KeyboardType.Email,
-                                imeAction = ImeAction.Next
-                            ),
-                            modifier = Modifier.fillMaxWidth(),
-                            colors = OutlinedTextFieldDefaults.colors(
-                                focusedContainerColor = Color(0xFFFAFAFA),
-                                unfocusedContainerColor = Color(0xFFFAFAFA)
-                            )
+                    OutlinedTextField(
+                        value = uiState.emailOrUsernameInput,
+                        onValueChange = onEmailOrUsernameChanged,
+                        label = { Text("Email or Username") },
+                        leadingIcon = {
+                            Icon(imageVector = Icons.Default.Email, contentDescription = null)
+                        },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(
+                            keyboardType = KeyboardType.Email,
+                            imeAction = ImeAction.Next
+                        ),
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedContainerColor = Color(0xFFFAFAFA),
+                            unfocusedContainerColor = Color(0xFFFAFAFA)
                         )
+                    )
 
-                        Spacer(modifier = Modifier.height(14.dp))
+                    Spacer(modifier = Modifier.height(14.dp))
 
-                        OutlinedTextField(
-                            value = uiState.passwordInput,
-                            onValueChange = onPasswordChanged,
-                            label = { Text("Password") },
-                            leadingIcon = {
+                    OutlinedTextField(
+                        value = uiState.passwordInput,
+                        onValueChange = onPasswordChanged,
+                        label = { Text("Password") },
+                        leadingIcon = {
+                            Icon(imageVector = Icons.Default.Lock, contentDescription = null)
+                        },
+                        trailingIcon = {
+                            IconButton(onClick = { passwordVisible = !passwordVisible }) {
                                 Icon(
-                                    imageVector = Icons.Default.Lock,
-                                    contentDescription = null
+                                    imageVector = if (passwordVisible) Icons.Default.Visibility else Icons.Default.VisibilityOff,
+                                    contentDescription = if (passwordVisible) "Hide password" else "Show password"
                                 )
-                            },
-                            trailingIcon = {
-                                IconButton(onClick = { passwordVisible = !passwordVisible }) {
-                                    Icon(
-                                        imageVector = if (passwordVisible) Icons.Default.Visibility else Icons.Default.VisibilityOff,
-                                        contentDescription = if (passwordVisible) "Hide password" else "Show password"
-                                    )
-                                }
-                            },
-                            singleLine = true,
-                            visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
-                            keyboardOptions = KeyboardOptions(
-                                keyboardType = KeyboardType.Password,
-                                imeAction = ImeAction.Done
-                            ),
-                            keyboardActions = KeyboardActions(
-                                onDone = {
-                                    keyboardController?.hide()
-                                    onLoginClicked()
-                                }
-                            ),
-                            modifier = Modifier.fillMaxWidth(),
-                            colors = OutlinedTextFieldDefaults.colors(
-                                focusedContainerColor = Color(0xFFFAFAFA),
-                                unfocusedContainerColor = Color(0xFFFAFAFA)
-                            )
-                        )
-
-                        Spacer(modifier = Modifier.height(24.dp))
-
-                        Button(
-                            onClick = {
+                            }
+                        },
+                        singleLine = true,
+                        visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
+                        keyboardOptions = KeyboardOptions(
+                            keyboardType = KeyboardType.Password,
+                            imeAction = ImeAction.Done
+                        ),
+                        keyboardActions = KeyboardActions(
+                            onDone = {
                                 keyboardController?.hide()
                                 onLoginClicked()
-                            },
-                            enabled = !uiState.isLoading,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(50.dp),
-                            shape = RoundedCornerShape(12.dp)
-                        ) {
-                            if (uiState.isLoading) {
-                                CircularProgressIndicator(
-                                    color = Color.White,
-                                    modifier = Modifier.size(24.dp)
-                                )
-                            } else {
-                                Text("Log In", fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
                             }
-                        }
-                    } else {
-                        // Cloudflare API Token Input Fields
-                        OutlinedTextField(
-                            value = uiState.apiTokenInput,
-                            onValueChange = onApiTokenChanged,
-                            label = { Text("Cloudflare API Token") },
-                            placeholder = { Text("Bearer ...") },
-                            leadingIcon = {
-                                Icon(
-                                    imageVector = Icons.Default.Key,
-                                    contentDescription = null
-                                )
-                            },
-                            trailingIcon = {
-                                IconButton(onClick = { tokenVisible = !tokenVisible }) {
-                                    Icon(
-                                        imageVector = if (tokenVisible) Icons.Default.Visibility else Icons.Default.VisibilityOff,
-                                        contentDescription = if (tokenVisible) "Hide token" else "Show token"
-                                    )
-                                }
-                            },
-                            singleLine = true,
-                            visualTransformation = if (tokenVisible) VisualTransformation.None else PasswordVisualTransformation(),
-                            keyboardOptions = KeyboardOptions(
-                                keyboardType = KeyboardType.Ascii,
-                                imeAction = ImeAction.Next
-                            ),
-                            modifier = Modifier.fillMaxWidth(),
-                            colors = OutlinedTextFieldDefaults.colors(
-                                focusedContainerColor = Color(0xFFFAFAFA),
-                                unfocusedContainerColor = Color(0xFFFAFAFA)
-                            )
+                        ),
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedContainerColor = Color(0xFFFAFAFA),
+                            unfocusedContainerColor = Color(0xFFFAFAFA)
                         )
+                    )
 
-                        Spacer(modifier = Modifier.height(14.dp))
+                    Spacer(modifier = Modifier.height(24.dp))
 
-                        OutlinedTextField(
-                            value = uiState.accountIdInput,
-                            onValueChange = onAccountIdChanged,
-                            label = { Text("Cloudflare Account ID (Optional)") },
-                            placeholder = { Text("e.g. 1a2b3c4d5e...") },
-                            leadingIcon = {
-                                Icon(
-                                    imageVector = Icons.Default.Api,
-                                    contentDescription = null
-                                )
-                            },
-                            singleLine = true,
-                            keyboardOptions = KeyboardOptions(
-                                keyboardType = KeyboardType.Ascii,
-                                imeAction = ImeAction.Done
-                            ),
-                            keyboardActions = KeyboardActions(
-                                onDone = {
-                                    keyboardController?.hide()
-                                    onSubmitTokenClicked()
-                                }
-                            ),
-                            modifier = Modifier.fillMaxWidth(),
-                            colors = OutlinedTextFieldDefaults.colors(
-                                focusedContainerColor = Color(0xFFFAFAFA),
-                                unfocusedContainerColor = Color(0xFFFAFAFA)
+                    Button(
+                        onClick = {
+                            keyboardController?.hide()
+                            onLoginClicked()
+                        },
+                        enabled = !uiState.isLoading,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(50.dp),
+                        shape = RoundedCornerShape(12.dp)
+                    ) {
+                        if (uiState.isLoading) {
+                            CircularProgressIndicator(
+                                color = Color.White,
+                                modifier = Modifier.size(24.dp)
                             )
-                        )
-
-                        Spacer(modifier = Modifier.height(24.dp))
-
-                        Button(
-                            onClick = {
-                                keyboardController?.hide()
-                                onSubmitTokenClicked()
-                            },
-                            enabled = !uiState.isLoading,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(50.dp),
-                            shape = RoundedCornerShape(12.dp),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = Color(0xFFF38020) // Cloudflare Orange Accent
-                            )
-                        ) {
-                            if (uiState.isLoading) {
-                                CircularProgressIndicator(
-                                    color = Color.White,
-                                    modifier = Modifier.size(24.dp)
-                                )
-                            } else {
-                                Text("Authenticate with Token", fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
-                            }
+                        } else {
+                            Text("Log In", fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
                         }
                     }
                 }
@@ -416,36 +261,15 @@ fun AuthScreenContent(
     }
 }
 
-@Preview(name = "Auth Screen Light - Credentials", device = Devices.PHONE, showSystemUi = true)
+@Preview(name = "Auth Screen Light", device = Devices.PHONE, showSystemUi = true)
 @Composable
-fun AuthScreenCredentialsPreview() {
+fun AuthScreenPreview() {
     WMMessengerTheme {
         AuthScreenContent(
-            uiState = AuthState(authMode = AuthMode.CREDENTIALS),
-            onAuthModeChanged = {},
+            uiState = AuthState(),
             onEmailOrUsernameChanged = {},
             onPasswordChanged = {},
-            onApiTokenChanged = {},
-            onAccountIdChanged = {},
-            onLoginClicked = {},
-            onSubmitTokenClicked = {}
-        )
-    }
-}
-
-@Preview(name = "Auth Screen Light - Cloudflare Token", device = Devices.PHONE, showSystemUi = true)
-@Composable
-fun AuthScreenTokenPreview() {
-    WMMessengerTheme {
-        AuthScreenContent(
-            uiState = AuthState(authMode = AuthMode.CLOUDFLARE_TOKEN),
-            onAuthModeChanged = {},
-            onEmailOrUsernameChanged = {},
-            onPasswordChanged = {},
-            onApiTokenChanged = {},
-            onAccountIdChanged = {},
-            onLoginClicked = {},
-            onSubmitTokenClicked = {}
+            onLoginClicked = {}
         )
     }
 }

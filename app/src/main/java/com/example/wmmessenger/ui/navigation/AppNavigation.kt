@@ -32,7 +32,7 @@ fun AppNavigation(
     modifier: Modifier = Modifier
 ) {
     val initialRoute: Screen = if (isInitialLoggedIn) Screen.ConversationList else Screen.Auth
-    val backStack = androidx.compose.runtime.remember { rememberNavBackStack(initialRoute) }
+    val backStack = rememberNavBackStack(initialRoute)
 
     // Controls whether the "New chat" box is showing
     var showNewChatDialog by androidx.compose.runtime.remember { mutableStateOf(false) }

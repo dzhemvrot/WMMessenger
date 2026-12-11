@@ -2,7 +2,6 @@ package com.example.wmmessenger.ui
 
 import com.example.wmmessenger.data.model.User
 import com.example.wmmessenger.data.repository.AuthRepository
-import com.example.wmmessenger.ui.auth.AuthMode
 import com.example.wmmessenger.ui.auth.AuthViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -79,19 +78,9 @@ class AuthViewModelTest {
     @Test
     fun testInitialState() {
         val state = viewModel.uiState.value
-        assertEquals(AuthMode.CREDENTIALS, state.authMode)
         assertFalse(state.isAuthenticated)
         assertFalse(state.isLoading)
         assertNull(state.errorMessage)
-    }
-
-    @Test
-    fun testAuthModeToggle() {
-        viewModel.onAuthModeChanged(AuthMode.CLOUDFLARE_TOKEN)
-        assertEquals(AuthMode.CLOUDFLARE_TOKEN, viewModel.uiState.value.authMode)
-
-        viewModel.onAuthModeChanged(AuthMode.CREDENTIALS)
-        assertEquals(AuthMode.CREDENTIALS, viewModel.uiState.value.authMode)
     }
 
     @Test
@@ -116,19 +105,6 @@ class AuthViewModelTest {
         assertTrue(state.isAuthenticated)
         assertNotNull(state.currentUser)
         assertEquals("user@example.com", state.currentUser?.email)
-    }
-
-    @Test
-    fun testSubmitCloudflareTokenSuccess() = runTest {
-        viewModel.onAuthModeChanged(AuthMode.CLOUDFLARE_TOKEN)
-        viewModel.onApiTokenChanged("mock-cf-token-12345")
-        viewModel.onAccountIdChanged("mock-account-id")
-        viewModel.submitCloudflareToken()
-
-        val state = viewModel.uiState.value
-        assertTrue(state.isAuthenticated)
-        assertNotNull(state.currentUser)
-        assertEquals("cf_worker_user", state.currentUser?.id)
     }
 
     @Test
