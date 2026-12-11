@@ -26,24 +26,21 @@ class MessagingRepositoryImpl(
     private val _conversations = MutableStateFlow<List<Conversation>>(emptyList())
     private val _messages = MutableStateFlow<Map<String, List<Message>>>(emptyMap())
 
-    init {
-        seedSampleData()
-    }
-
     override fun observeConversations(): Flow<List<Conversation>> = _conversations.asStateFlow()
 
     override suspend fun fetchConversations(): Result<List<Conversation>> {
         return try {
             val response = apiService.getConversations()
-            if (response.isSuccessful && response.body()?.success == true) {
-                val list = response.body()?.result ?: emptyList()
+            val body = response.body()
+            if (response.isSuccessful && body?.success == true) {
+                val list = body.result ?: emptyList()
                 _conversations.value = list
                 Result.success(list)
             } else {
-                Result.success(_conversations.value)
+                Result.failure(Exception("Could not load conversations"))
             }
         } catch (e: Exception) {
-            Result.success(_conversations.value)
+            Result.failure(Exception("Cannot reach the server"))
         }
     }
 
@@ -54,17 +51,16 @@ class MessagingRepositoryImpl(
     override suspend fun fetchMessages(conversationId: String): Result<List<Message>> {
         return try {
             val response = apiService.getMessages(conversationId)
-            if (response.isSuccessful && response.body()?.success == true) {
-                val list = response.body()?.result ?: emptyList()
+            val body = response.body()
+            if (response.isSuccessful && body?.success == true) {
+                val list = body.result ?: emptyList()
                 updateMessagesMap(conversationId, list)
                 Result.success(list)
             } else {
-                val currentList = _messages.value[conversationId] ?: emptyList()
-                Result.success(currentList)
+                Result.failure(Exception("Could not load messages"))
             }
         } catch (e: Exception) {
-            val currentList = _messages.value[conversationId] ?: emptyList()
-            Result.success(currentList)
+            Result.failure(Exception("Cannot reach the server"))
         }
     }
 
@@ -337,31 +333,20 @@ class MessagingRepositoryImpl(
         participantIds: List<String>,
         type: ConversationType
     ): Result<Conversation> {
-        val newConv = Conversation(
-            id = UUID.randomUUID().toString(),
-            title = title,
-            type = type,
-            participants = participantIds.map { id ->
-                User(id = id, username = id, displayName = id, status = UserStatus.ONLINE)
-            },
-            updatedAt = System.currentTimeMillis()
-        )
-
-        _conversations.value = listOf(newConv) + _conversations.value
-
         return try {
             val response = apiService.createConversation(
                 CreateConversationRequest(title = title, participantIds = participantIds, type = type)
             )
-            if (response.isSuccessful && response.body()?.success == true) {
-                val serverConv = response.body()?.result ?: newConv
-                _conversations.value = _conversations.value.map { if (it.id == newConv.id) serverConv else it }
+            val body = response.body()
+            val serverConv = body?.result
+            if (response.isSuccessful && body?.success == true && serverConv != null) {
+                _conversations.value = listOf(serverConv) + _conversations.value.filter { it.id != serverConv.id }
                 Result.success(serverConv)
             } else {
-                Result.success(newConv)
+                Result.failure(Exception("Could not create chat. Check the username and try again."))
             }
         } catch (e: Exception) {
-            Result.success(newConv)
+            Result.failure(Exception("Cannot reach the server."))
         }
     }
 

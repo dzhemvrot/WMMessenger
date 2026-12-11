@@ -32,6 +32,11 @@ class TokenManager(private val context: Context) {
     var cachedToken: String? = null
         private set
 
+    // The ID of the logged-in user. The app uses it to decide
+    // which messages are yours.
+    @Volatile
+    var cachedUserId: String? = null
+        private set
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     init {
@@ -59,6 +64,7 @@ class TokenManager(private val context: Context) {
     }
 
     suspend fun saveUserSession(userId: String, username: String, email: String? = null) {
+        cachedUserId = userId
         context.dataStore.edit { prefs ->
             prefs[USER_ID_KEY] = userId
             prefs[USER_NAME_KEY] = username
@@ -74,6 +80,7 @@ class TokenManager(private val context: Context) {
 
     suspend fun clearSession() {
         cachedToken = null
+        cachedUserId = null
         context.dataStore.edit { prefs ->
             prefs.remove(AUTH_TOKEN_KEY)
             prefs.remove(USER_ID_KEY)

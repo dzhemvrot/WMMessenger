@@ -4,12 +4,10 @@ import com.example.wmmessenger.data.local.TokenManager
 import com.example.wmmessenger.data.model.LoginRequest
 import com.example.wmmessenger.data.model.RegisterRequest
 import com.example.wmmessenger.data.model.User
-import com.example.wmmessenger.data.model.UserStatus
 import com.example.wmmessenger.data.network.CloudflareApiService
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import java.util.UUID
 
 class AuthRepositoryImpl(
     private val apiService: CloudflareApiService,
@@ -22,47 +20,25 @@ class AuthRepositoryImpl(
     override suspend fun login(email: String, password: String): Result<User> {
         return try {
             val response = apiService.login(LoginRequest(email = email, password = password))
-            if (response.isSuccessful && response.body()?.success == true) {
-                val loginResult = response.body()?.result
-                if (loginResult != null) {
-                    tokenManager?.saveAuthToken(loginResult.token)
-                    tokenManager?.saveUserSession(
-                        userId = loginResult.user.id,
-                        username = loginResult.user.username,
-                        email = loginResult.user.email
-                    )
-                    _currentUser.value = loginResult.user
-                    Result.success(loginResult.user)
-                } else {
-                    Result.failure(Exception("Login failed: empty response body"))
-                }
-            } else {
-                val fallbackUser = User(
-                    id = UUID.nameUUIDFromBytes(email.toByteArray()).toString(),
-                    username = email.substringBefore("@"),
-                    displayName = email.substringBefore("@").replaceFirstChar { if (it.isLowerCase()) it.titlecase() else it.toString() },
-                    email = email,
-                    status = UserStatus.ONLINE,
-                    bio = "WM Messenger user"
+            val body = response.body()
+            val loginResult = body?.result
+
+            if (response.isSuccessful && body?.success == true && loginResult != null) {
+                tokenManager?.saveAuthToken(loginResult.token)
+                tokenManager?.saveUserSession(
+                    loginResult.user.id,
+                    loginResult.user.username,
+                    loginResult.user.email
                 )
-                tokenManager?.saveAuthToken("demo-token-${fallbackUser.id}")
-                tokenManager?.saveUserSession(fallbackUser.id, fallbackUser.username, fallbackUser.email)
-                _currentUser.value = fallbackUser
-                Result.success(fallbackUser)
+                _currentUser.value = loginResult.user
+                Result.success(loginResult.user)
+            } else if (response.code() == 401) {
+                Result.failure(Exception("Wrong email/username or password"))
+            } else {
+                Result.failure(Exception("Login failed. Please try again."))
             }
         } catch (e: Exception) {
-            val fallbackUser = User(
-                id = UUID.nameUUIDFromBytes(email.toByteArray()).toString(),
-                username = email.substringBefore("@"),
-                displayName = email.substringBefore("@").replaceFirstChar { if (it.isLowerCase()) it.titlecase() else it.toString() },
-                email = email,
-                status = UserStatus.ONLINE,
-                bio = "WM Messenger demo user"
-            )
-            tokenManager?.saveAuthToken("demo-token-${fallbackUser.id}")
-            tokenManager?.saveUserSession(fallbackUser.id, fallbackUser.username, fallbackUser.email)
-            _currentUser.value = fallbackUser
-            Result.success(fallbackUser)
+            Result.failure(Exception("Cannot reach the server. Check your internet connection."))
         }
     }
 
@@ -81,47 +57,25 @@ class AuthRepositoryImpl(
                     password = password
                 )
             )
-            if (response.isSuccessful && response.body()?.success == true) {
-                val registerResult = response.body()?.result
-                if (registerResult != null) {
-                    tokenManager?.saveAuthToken(registerResult.token)
-                    tokenManager?.saveUserSession(
-                        userId = registerResult.user.id,
-                        username = registerResult.user.username,
-                        email = registerResult.user.email
-                    )
-                    _currentUser.value = registerResult.user
-                    Result.success(registerResult.user)
-                } else {
-                    Result.failure(Exception("Registration failed: empty response"))
-                }
-            } else {
-                val fallbackUser = User(
-                    id = UUID.randomUUID().toString(),
-                    username = username,
-                    displayName = displayName,
-                    email = email,
-                    status = UserStatus.ONLINE,
-                    bio = "New WM Messenger user"
+            val body = response.body()
+            val registerResult = body?.result
+
+            if (response.isSuccessful && body?.success == true && registerResult != null) {
+                tokenManager?.saveAuthToken(registerResult.token)
+                tokenManager?.saveUserSession(
+                    registerResult.user.id,
+                    registerResult.user.username,
+                    registerResult.user.email
                 )
-                tokenManager?.saveAuthToken("demo-token-${fallbackUser.id}")
-                tokenManager?.saveUserSession(fallbackUser.id, fallbackUser.username, fallbackUser.email)
-                _currentUser.value = fallbackUser
-                Result.success(fallbackUser)
+                _currentUser.value = registerResult.user
+                Result.success(registerResult.user)
+            } else if (response.code() == 409) {
+                Result.failure(Exception("That username or email is already taken"))
+            } else {
+                Result.failure(Exception("Registration failed. Please try again."))
             }
         } catch (e: Exception) {
-            val fallbackUser = User(
-                id = UUID.randomUUID().toString(),
-                username = username,
-                displayName = displayName,
-                email = email,
-                status = UserStatus.ONLINE,
-                bio = "New WM Messenger user"
-            )
-            tokenManager?.saveAuthToken("demo-token-${fallbackUser.id}")
-            tokenManager?.saveUserSession(fallbackUser.id, fallbackUser.username, fallbackUser.email)
-            _currentUser.value = fallbackUser
-            Result.success(fallbackUser)
+            Result.failure(Exception("Cannot reach the server. Check your internet connection."))
         }
     }
 

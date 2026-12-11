@@ -34,7 +34,10 @@ class MainActivity : ComponentActivity() {
             accountIdProvider = { null }
         )
         authRepository = AuthRepositoryImpl(apiClient.apiService, tokenManager)
-        messagingRepository = MessagingRepositoryImpl(apiClient.apiService)
+        messagingRepository = MessagingRepositoryImpl(
+            apiClient.apiService,
+            currentUserIdProvider = { tokenManager.cachedUserId ?: "" }
+        )
 
         setContent {
             WMMessengerTheme {

@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.example.wmmessenger.data.model.Conversation
 import com.example.wmmessenger.data.repository.AuthRepository
 import com.example.wmmessenger.data.repository.MessagingRepository
+import com.example.wmmessenger.data.model.ConversationType
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -67,6 +68,26 @@ class ConversationListViewModel(
                 searchQuery = query,
                 filteredConversations = filterConversations(state.conversations, query)
             )
+        }
+    }
+
+    fun createChat(title: String, otherUsername: String) {
+        val cleanTitle = title.trim()
+        val cleanUser = otherUsername.trim()
+        if (cleanTitle.isBlank() || cleanUser.isBlank()) {
+            _uiState.update { it.copy(errorMessage = "Please enter a chat name and a username") }
+            return
+        }
+
+        viewModelScope.launch {
+            val result = messagingRepository?.createConversation(
+                title = cleanTitle,
+                participantIds = listOf(cleanUser),
+                type = ConversationType.DIRECT
+            )
+            result?.onFailure { error ->
+                _uiState.update { it.copy(errorMessage = error.message) }
+            }
         }
     }
 
