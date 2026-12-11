@@ -71,7 +71,7 @@ class ConversationListViewModel(
         }
     }
 
-    fun createChat(title: String, otherUsername: String) {
+    fun createChat(title: String, otherUsername: String, onSuccess: () -> Unit = {}) {
         val cleanTitle = title.trim()
         val cleanUser = otherUsername.trim()
         if (cleanTitle.isBlank() || cleanUser.isBlank()) {
@@ -85,10 +85,15 @@ class ConversationListViewModel(
                 participantIds = listOf(cleanUser),
                 type = ConversationType.DIRECT
             )
+            result?.onSuccess { onSuccess() }
             result?.onFailure { error ->
                 _uiState.update { it.copy(errorMessage = error.message) }
             }
         }
+    }
+
+    fun clearError() {
+        _uiState.update { it.copy(errorMessage = null) }
     }
 
     fun refreshConversations() {

@@ -1,15 +1,21 @@
 package com.example.wmmessenger.ui.chat.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -52,9 +58,12 @@ fun MessageInputBar(
         shadowElevation = 4.dp,
         modifier = modifier.fillMaxWidth()
     ) {
+        // This padding pushes the bar up above the keyboard
+        // and keeps it clear of the phone's bottom buttons.
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .windowInsetsPadding(WindowInsets.ime.union(WindowInsets.navigationBars))
                 .padding(horizontal = 8.dp, vertical = 6.dp)
         ) {
             // Reply Preview Banner
@@ -98,8 +107,10 @@ fun MessageInputBar(
                 }
             }
 
+            // Buttons and text box line up at the bottom,
+            // so they stay in place when the text box grows.
             Row(
-                verticalAlignment = Alignment.CenterVertically,
+                verticalAlignment = Alignment.Bottom,
                 modifier = Modifier.fillMaxWidth()
             ) {
                 IconButton(onClick = onAttachmentClick) {
@@ -114,26 +125,29 @@ fun MessageInputBar(
                     Icon(
                         imageVector = Icons.Default.FlashOn,
                         contentDescription = "Custom Action",
-                        tint = Color(0xFFF59E0B) // Amber action icon
+                        tint = Color(0xFFF59E0B)
                     )
                 }
 
                 Spacer(modifier = Modifier.width(4.dp))
 
+                // No fixed height here, so the box grows with the text.
+                // minLines = 1 starts small, maxLines = 6 stops growing
+                // and lets you scroll inside it.
                 OutlinedTextField(
                     value = inputText,
                     onValueChange = onInputTextChanged,
                     placeholder = { Text("Message...", fontSize = 14.sp, color = Color.Gray) },
-                    shape = RoundedCornerShape(24.dp),
+                    minLines = 1,
+                    maxLines = 6,
+                    shape = RoundedCornerShape(20.dp),
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedContainerColor = Color.White,
                         unfocusedContainerColor = Color.White,
                         focusedBorderColor = MaterialTheme.colorScheme.primary,
                         unfocusedBorderColor = Color.Transparent
                     ),
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(52.dp)
+                    modifier = Modifier.weight(1f)
                 )
 
                 Spacer(modifier = Modifier.width(6.dp))
@@ -142,6 +156,7 @@ fun MessageInputBar(
 
                 Box(
                     modifier = Modifier
+                        .padding(bottom = 4.dp)
                         .size(44.dp)
                         .clip(CircleShape)
                         .background(

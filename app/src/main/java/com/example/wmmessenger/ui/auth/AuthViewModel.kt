@@ -146,12 +146,12 @@ class AuthViewModel(
     }
 
     fun logout() {
+        // Reset the login state right away, before anything else runs
+        _uiState.value = AuthState()
+
         viewModelScope.launch {
             authRepository?.logout()
             tokenManager?.clearSession()
-            _uiState.update {
-                AuthState()
-            }
         }
     }
 
